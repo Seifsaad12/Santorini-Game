@@ -34,9 +34,6 @@ class SantoriniGUI:
         self.depth = tk.IntVar(value=2)
         tk.Label(header, text="AI depth:", bg="#172b39", fg="white").pack(side="left", padx=(24, 4))
         tk.OptionMenu(header, self.depth, 1, 2, 3).pack(side="left")
-        self.heuristic = tk.IntVar(value=2)
-        tk.Label(header, text="Heuristic:", bg="#172b39", fg="white").pack(side="left", padx=(14, 4))
-        tk.OptionMenu(header, self.heuristic, 1, 2).pack(side="left")
         tk.Button(header, text="New Game", command=self.new_game).pack(side="right")
 
         self.status = tk.Label(root, text="Place H1 (click an empty cell)",
@@ -194,7 +191,7 @@ class SantoriniGUI:
             self.end_game()
             return
         start = time.perf_counter()
-        result = alpha_beta(self.game, self.depth.get(), self.heuristic.get())
+        result = alpha_beta(self.game, self.depth.get())
         elapsed = time.perf_counter() - start
         turn = result["turn"]
         if turn is None:
@@ -212,7 +209,7 @@ class SantoriniGUI:
                 raise RuntimeError("AI generated an invalid turn")
         self.ai_is_thinking = False
         self.status.config(text="Your turn: choose H1 or H2 | AI explored " +
-                                str(result["nodes"]) + " nodes (H" + str(self.heuristic.get()) + ") in %.2fs" % elapsed)
+                                str(result["nodes"]) + " nodes in %.2fs" % elapsed)
         self.refresh()
         if self.game["winner"] is not None:
             self.end_game()

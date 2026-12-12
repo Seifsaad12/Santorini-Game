@@ -1,21 +1,19 @@
 """Member 4: Fixed-depth Minimax (Lecture 6), without pruning."""
 
 from game import apply_turn, copy_game, get_legal_turns, has_legal_turn
-from heuristic import WIN_SCORE, evaluate
+from heuristic import WIN_SCORE, evaluate_heuristic_1
 
 
-def minimax(game, depth=2, heuristic=2):
+def minimax(game, depth=2, evaluator=evaluate_heuristic_1):
     """Return a dictionary with the best turn, its score and explored nodes."""
     if depth < 1:
         raise ValueError("depth must be at least 1")
-    if heuristic not in [1, 2]:
-        raise ValueError("heuristic must be 1 or 2")
     statistics = {"nodes": 0}
-    score, turn = search(game, depth, statistics, 0, heuristic)
+    score, turn = search(game, depth, statistics, 0, evaluator)
     return {"turn": turn, "score": score, "nodes": statistics["nodes"]}
 
 
-def search(game, depth, statistics, ply, heuristic=2):
+def search(game, depth, statistics, ply, evaluator):
     statistics["nodes"] += 1
 
     if game["winner"] is not None:
@@ -29,7 +27,7 @@ def search(game, depth, statistics, ply, heuristic=2):
             if game["current_player"] == "ai":
                 return -WIN_SCORE + ply, None
             return WIN_SCORE - ply, None
-        return evaluate(game, heuristic), None
+        return evaluator(game), None
 
     turns = get_legal_turns(game)
     if not turns:
@@ -44,7 +42,8 @@ def search(game, depth, statistics, ply, heuristic=2):
     for turn in turns:
         child = copy_game(game)
         apply_turn(child, turn)
-        score, ignored_turn = search(child, depth - 1, statistics, ply + 1, heuristic)
+        score, ignored_turn = search(child, depth - 1, statistics, ply + 1,
+                                    evaluator)
 
         if maximizing and score > best_score:
             best_score = score

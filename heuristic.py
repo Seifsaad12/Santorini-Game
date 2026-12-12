@@ -1,18 +1,20 @@
-"""Member 3: Two DIFFERENT spatial heuristic functions (AI Lecture 5/6).
-
-H1: Height + mobility (simple positional strategy).
-H2: Height + mobility + trapped-worker penalties + immediate win threats.
-
-Both scores use AI as MAX (positive) and human as MIN (negative).
-"""
+"""Hand-designed evaluation functions for Santorini search."""
 
 from game import get_legal_moves, setup_complete
 
 WIN_SCORE = 100000
 
 
+def _terminal_score(game):
+    if game["winner"] == "ai":
+        return WIN_SCORE
+    if game["winner"] == "human":
+        return -WIN_SCORE
+    return None
+
+
 def can_win_next(game, player):
-    """Check whether a worker can step from level 2 onto level 3 to win."""
+    """Does this player have a legal move from level 2 onto level 3?"""
     for worker_number in range(2):
         position = game["workers"][player][worker_number]
         if position is None:
@@ -26,8 +28,8 @@ def can_win_next(game, player):
     return False
 
 
-def simple_position_score(game, player):
-    """Heuristic 1: prefer height and available moves, no tactical lookahead."""
+def position_score(game, player):
+    """Reward height and free moves; penalize a trapped ground-level worker."""
     score = 0
     for worker_number in range(2):
         position = game["workers"][player][worker_number]
@@ -37,24 +39,14 @@ def simple_position_score(game, player):
         height = game["board"][row][col]
         moves = get_legal_moves(game, player, worker_number)
 
+        # One extra level is useful; level 2 is especially valuable.
         if height == 1:
             score += 10
         elif height == 2:
             score += 30
+
+        # A worker with more legal moves has more options for future turns.
         score += len(moves) * 2
-    return score
-
-
-def position_score(game, player):
-    """Heuristic 2: positional score with extra trapped-worker penalties."""
-    score = simple_position_score(game, player)
-    for worker_number in range(2):
-        position = game["workers"][player][worker_number]
-        if position is None:
-            continue
-        row, col = position
-        height = game["board"][row][col]
-        moves = get_legal_moves(game, player, worker_number)
 
         if len(moves) == 0:
             if height == 0:
@@ -64,43 +56,24 @@ def position_score(game, player):
     return score
 
 
-def terminal_or_setup_score(game):
-    """Return a score for terminal/unset positions; otherwise return None."""
-    if game["winner"] == "ai":
-        return WIN_SCORE
-    if game["winner"] == "human":
-        return -WIN_SCORE
+def evaluate_heuristic_1(game):
+    """Score height, mobility, traps, and immediate winning threats."""
+    terminal_score = _terminal_score(game)
+    if terminal_score is not None:
+        return terminal_score
     if not setup_complete(game):
         return 0
-    return None
-
-
-def evaluate_h1(game):
-    """Heuristic 1: HIGH GROUND + MOBILITY only."""
-    special_score = terminal_or_setup_score(game)
-    if special_score is not None:
-        return special_score
-    return simple_position_score(game, "ai") - simple_position_score(game, "human")
-
-
-def evaluate_h2(game):
-    """Heuristic 2: HEIGHT + TRAP PENALTIES + IMMEDIATE WIN THREATS."""
-    special_score = terminal_or_setup_score(game)
-    if special_score is not None:
-        return special_score
 
     score = position_score(game, "ai") - position_score(game, "human")
+
+    # Immediate win / threat detection from the assignment requirements.
     if can_win_next(game, "ai"):
         score += 500
     if can_win_next(game, "human"):
         score -= 500
+
     return score
 
 
-def evaluate(game, heuristic=2):
-    """Select H1/H2. Default to H2 to preserve earlier GUI behavior."""
-    if heuristic == 1:
-        return evaluate_h1(game)
-    if heuristic == 2:
-        return evaluate_h2(game)
-    raise ValueError("heuristic must be 1 or 2")
+# Keep the original public evaluator as heuristic 1 for existing callers.
+evaluate = evaluate_heuristic_1
