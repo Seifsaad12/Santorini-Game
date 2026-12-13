@@ -1,13 +1,13 @@
 import unittest
 
-from alpha_beta import alpha_beta
-from alpha_beta_2 import alpha_beta_2
-from benchmark import example_game
-from game import create_game, place_worker
-from heuristic import evaluate_heuristic_1
-from heuristic_2 import evaluate_heuristic_2
-from minimax import minimax
-from minimax_2 import minimax_2
+from algorithms.alpha_beta.alpha_beta import alpha_beta
+from algorithms.alpha_beta.alpha_beta_2 import alpha_beta_2
+from algorithms.minimax.minimax import minimax
+from algorithms.minimax.minimax_2 import minimax_2
+from experiments.benchmark import example_game
+from game.game import create_game, place_worker
+from heuristics.heuristic import evaluate_heuristic_1
+from heuristics.heuristic_2 import evaluate_heuristic_2
 
 
 class HeuristicSearchTests(unittest.TestCase):
@@ -43,6 +43,23 @@ class HeuristicSearchTests(unittest.TestCase):
         minimax_result = minimax_2(game, 1)
         alpha_beta_result = alpha_beta_2(game, 1)
         self.assertEqual(minimax_result["score"], alpha_beta_result["score"])
+
+    def test_alpha_beta_can_search_for_human_player(self):
+        game = create_game()
+        place_worker(game, "human", 0, 2, 1)
+        place_worker(game, "human", 1, 4, 4)
+        place_worker(game, "ai", 0, 0, 0)
+        place_worker(game, "ai", 1, 0, 1)
+        game["board"][2][1] = 2
+        game["board"][2][2] = 3
+        game["current_player"] = "human"
+
+        result = alpha_beta(
+            game, 1, lambda state: 0, maximizing_player="human")
+
+        self.assertEqual(result["turn"][1], (2, 2))
+        self.assertIsNone(result["turn"][2])
+        self.assertGreater(result["score"], 0)
 
 
 if __name__ == "__main__":

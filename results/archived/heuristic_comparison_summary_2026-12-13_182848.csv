@@ -1,0 +1,2 @@
+total_games,heuristic_1_wins,heuristic_2_wins,draws,heuristic_1_win_rate,heuristic_2_win_rate,average_turns,heuristic_1_average_nodes_per_move,heuristic_2_average_nodes_per_move,heuristic_1_average_decision_time_seconds,heuristic_2_average_decision_time_seconds
+20,5,15,0,0.25,0.75,44.25,188.5340909090909,237.88314606741574,0.010460315227299526,0.012603308989017617

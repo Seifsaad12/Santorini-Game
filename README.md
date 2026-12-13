@@ -13,13 +13,13 @@ A playable **5x5 Santorini** game with **Human vs AI**, written in beginner-frie
 3. Run the **graphical game**:
 
    ```powershell
-   py gui.py
+   py -m game.gui
    ```
 
    Or use the **text version** (always available, even without tkinter):
 
    ```powershell
-   py main.py
+   py -m game.main
    ```
 
    On some computers replace `py` with `python`.
@@ -33,10 +33,20 @@ A playable **5x5 Santorini** game with **Human vs AI**, written in beginner-frie
 5. Compare both AI algorithms:
 
    ```powershell
-   py benchmark.py
+   py -m experiments.benchmark
    ```
 
-**Requirements:** Python 3.9+; standard library only. `tkinter` is normally included with Python installers on Windows and is used only by `gui.py`. The text game and AI need no GUI libraries.
+6. Run the AI-vs-AI heuristic comparison:
+
+   ```powershell
+   py -m experiments.compare_heuristics --games 20 --depth 2
+   ```
+
+   The latest data is saved in `results/heuristic_comparison.csv` and
+   `results/heuristic_comparison_summary.csv`. Timestamped run records are
+   retained in `results/archived/`.
+
+**Requirements:** Python 3.9+; standard library only. `tkinter` is normally included with Python installers on Windows and is used only by `game/gui.py`. The text game and AI need no GUI libraries.
 
 ## How to play
 
@@ -50,20 +60,61 @@ A playable **5x5 Santorini** game with **Human vs AI**, written in beginner-frie
 - If the player who must play has **no legal complete turn**, that player loses.
 - No god powers or optional expansion rules are implemented. This follows the basic movement/building rules specified by the course assignment.
 
-## Project structure and owners
+## Project structure
 
-| File | Focus | Main owner |
-|---|---|---|
-| `game.py` (first half) | Board/state, worker placement, display, `copy_game` | Member 1 |
-| `game.py` (second half) | Movement, building, legal complete turns, win/turn validation | Member 2 |
-| `heuristic.py` and `heuristic_2.py` | Two spatial heuristics (height, mobility, traps, central control, threats) | Member 3 |
-| `minimax.py` and `minimax_2.py` | Fixed-depth game-tree recursion, MAX/MIN, with separate heuristic entry points | Member 4 |
-| `alpha_beta.py`, `alpha_beta_2.py`, and `benchmark.py` | Alpha/beta bounds, pruning and measurements | Member 5 |
-| `main.py` and `gui.py` | Human-vs-AI interaction and integration | Member 6 |
-| `tests/` | Heuristic and search regression tests | **All members** |
-| `docs/` | Arabic analysis and report draft | **All members** |
+```text
+Santorini-Game/
+├── game/
+│   ├── __init__.py
+│   ├── game.py
+│   ├── gui.py
+│   └── main.py
+├── algorithms/
+│   ├── __init__.py
+│   ├── minimax/
+│   │   ├── __init__.py
+│   │   ├── minimax.py
+│   │   └── minimax_2.py
+│   └── alpha_beta/
+│       ├── __init__.py
+│       ├── alpha_beta.py
+│       └── alpha_beta_2.py
+├── heuristics/
+│   ├── __init__.py
+│   ├── heuristic.py
+│   └── heuristic_2.py
+├── experiments/
+│   ├── __init__.py
+│   ├── benchmark.py
+│   └── compare_heuristics.py
+├── results/
+│   ├── heuristic_comparison.csv
+│   ├── heuristic_comparison_summary.csv
+│   └── archived/
+│       ├── heuristic_comparison_<timestamp>.csv
+│       └── heuristic_comparison_summary_<timestamp>.csv
+├── docs/
+│   └── ANALYSIS.md
+├── tests/
+│   ├── test_compare_heuristics.py
+│   └── test_heuristics_search.py
+├── README.md
+└── requirements.txt
+```
 
 Read [docs/ANALYSIS.md](docs/ANALYSIS.md) before preparing the final report.
+
+### Existing ownership map
+
+| Files | Focus | Main owner |
+|---|---|---|
+| `game/game.py` (state and display) | Board/state, worker placement, display, `copy_game` | Member 1 |
+| `game/game.py` (rules) | Movement, building, legal turns, win/turn validation | Member 2 |
+| `heuristics/` | Spatial heuristics, threats, and mobility | Member 3 |
+| `algorithms/minimax/` | Fixed-depth Minimax search | Member 4 |
+| `algorithms/alpha_beta/`, `experiments/benchmark.py` | Alpha-Beta pruning and measurements | Member 5 |
+| `game/main.py`, `game/gui.py` | Human-vs-AI interaction and integration | Member 6 |
+| `tests/`, `docs/` | Regression tests and analysis | All members |
 
 ## Core architecture
 
@@ -84,8 +135,8 @@ Read [docs/ANALYSIS.md](docs/ANALYSIS.md) before preparing the final report.
 
 - `get_legal_turns()` generates only legal **complete turns**, so ordinary moves without a possible build are excluded.
 - `copy_game()` copies board rows and worker lists before a simulated AI move. Search never mutates the live board.
-- `evaluate_heuristic_1()` in `heuristic.py` and `evaluate_heuristic_2()` in `heuristic_2.py` return positive scores when a position favors **AI**, negative scores when favoring **human**. The shared `minimax()` also accepts an evaluator; its default remains Heuristic 1.
-- `minimax()` searches without pruning; use `minimax_2()` from `minimax_2.py` for Minimax with Heuristic 2. `alpha_beta()` searches with cutoffs; use `alpha_beta_2()` from `alpha_beta_2.py` for Alpha-Beta with Heuristic 2. The benchmark compares both algorithms under both heuristics.
+- `evaluate_heuristic_1()` in `heuristics/heuristic.py` and `evaluate_heuristic_2()` in `heuristics/heuristic_2.py` return positive scores when a position favors **AI**, negative scores when favoring **human**. The shared `minimax()` also accepts an evaluator; its default remains Heuristic 1.
+- `minimax()` searches without pruning; use `minimax_2()` from `algorithms/minimax/minimax_2.py` for Minimax with Heuristic 2. `alpha_beta()` searches with cutoffs; use `alpha_beta_2()` from `algorithms/alpha_beta/alpha_beta_2.py` for Alpha-Beta with Heuristic 2. The benchmark compares both algorithms under both heuristics.
 
 ## Why the code matches the course
 
@@ -124,9 +175,9 @@ This evaluator emphasizes strategic central access and tower progress rather tha
 
 ## Benchmark
 
-Run `py benchmark.py` to compare Minimax and Alpha-Beta with each heuristic on the same fixed state. The benchmark prints scores, expanded nodes, pruning cutoffs, elapsed time, and selected turns; it also checks that the two algorithms return the same score for each heuristic. At search **depth 2**, an earlier run using Heuristic 1 gave:
+Run `py -m experiments.benchmark` to compare Minimax and Alpha-Beta with each heuristic on the same fixed state. The benchmark prints scores, expanded nodes, pruning cutoffs, elapsed time, and selected turns; it also checks that the two algorithms return the same score for each heuristic. At search **depth 2**, an earlier run using Heuristic 1 gave:
 
-On the fixed example in `benchmark.py`, at search **depth 2**, one test run gave:
+On the fixed example in `experiments/benchmark.py`, at search **depth 2**, one test run gave:
 
 | Algorithm | Evaluation score | Expanded nodes | Time (example only) |
 |---|---:|---:|---:|
