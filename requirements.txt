@@ -1,2 +1,0 @@
-# Python standard library only; no pip packages needed.
-# Optional graphical interface uses tkinter, typically bundled with Python on Windows.
